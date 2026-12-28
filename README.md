@@ -14,3 +14,5 @@ Full Morphe patch repository pre-wired on top of the official **`MorpheApp/morph
    - Local: **Sources → Local patch bundle** → pick the `.mpp`
    - GitHub: **Sources → Add source** → paste your repo URL (enable pre-releases)
    - Select **YouTube `21.35.448`**, toggle **Margy Oil UI** on, and tap **Patch**.
+
+feat: add margy oil patch

@@ -1,13 +1,19 @@
 package app.margyoil.patches.youtube.ui
 
 import app.margyoil.patches.shared.Constants.COMPATIBILITY_YOUTUBE
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS = "Lapp/margyoil/extension/MargyOilInjector;"
+
+object MainActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
 
 val margyOilColorsResourcePatch = resourcePatch(
     name = "Margy Oil dark surfaces",
@@ -57,37 +63,12 @@ val margyOilThemePatch = patch(
     dependsOn(margyOilColorsResourcePatch)
     extendWith("extensions/extension.mpe")
 
-    val defaultAccent = stringOption(
-        key = "defaultAccent",
-        default = "#FF79B8FF",
-        title = "Default oil glow color",
-        description = "Hex color for the glowing oil wave crest (e.g. #FF79B8FF, #FF5CE1E6, or #FF000000 for pure black).",
-    )
-
     execute {
-        val accentHex = defaultAccent.value ?: "#FF79B8FF"
-
-        val candidateActivities = listOf(
-            "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;",
-            "Lcom/google/android/apps/youtube/app/watchwhile/WatchWhileActivity;",
-            "Lcom/google/android/apps/youtube/app/application/Shell\$HomeActivity;",
+        val method = MainActivityOnCreateFingerprint.method
+        val insertIdx = (method.implementation!!.instructions.size - 1).coerceAtLeast(0)
+        method.addInstructions(
+            insertIdx,
+            "invoke-static {p0}, $EXTENSION_CLASS->attachTo(Landroid/app/Activity;)V",
         )
-
-        for (activityType in candidateActivities) {
-            val classDef = mutableClassDefByOrNull(activityType) ?: continue
-            val onCreate = classDef.methods.firstOrNull { method ->
-                method.name == "onCreate" &&
-                    method.parameterTypes == listOf("Landroid/os/Bundle;") &&
-                    method.implementation != null
-            } ?: continue
-
-            val insertIdx = (onCreate.implementation!!.instructions.size - 1).coerceAtLeast(0)
-            onCreate.addInstruction(
-                insertIdx,
-                "const-string v0, \"$accentHex\"\n" +
-                    "invoke-static {p0, v0}, $EXTENSION_CLASS->seedDefaultAccent(Landroid/app/Activity;Ljava/lang/String;)V\n" +
-                    "invoke-static {p0}, $EXTENSION_CLASS->attachTo(Landroid/app/Activity;)V",
-            )
-        }
     }
 }

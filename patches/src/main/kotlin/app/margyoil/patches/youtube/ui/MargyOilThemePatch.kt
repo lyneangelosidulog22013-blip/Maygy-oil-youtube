@@ -5,6 +5,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS = "Lapp/margyoil/extension/MargyOilInjector;"
@@ -65,10 +66,18 @@ val margyOilThemePatch = patch(
 
     execute {
         val method = MainActivityOnCreateFingerprint.method
-        val insertIdx = (method.implementation!!.instructions.size - 1).coerceAtLeast(0)
-        method.addInstructions(
-            insertIdx,
-            "invoke-static {p0}, $EXTENSION_CLASS->attachTo(Landroid/app/Activity;)V",
-        )
+        val instructions = method.implementation!!.instructions
+        val returnIndices = instructions
+            .withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
+            .sortedDescending()
+
+        for (idx in returnIndices) {
+            method.addInstructions(
+                idx,
+                "invoke-static {p0}, $EXTENSION_CLASS->attachTo(Landroid/app/Activity;)V",
+            )
+        }
     }
 }

@@ -3,8 +3,10 @@ package app.margyoil.extension;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -28,64 +30,81 @@ public class MargyOilInjector {
 
     public static void attachTo(final Activity activity) {
         if (activity == null || activity.getWindow() == null) return;
-        activity.getWindow().getDecorView().post(() -> {
-            ViewGroup content = activity.findViewById(android.R.id.content);
-            if (content == null || content.findViewWithTag(OVERLAY_TAG) != null) return;
+        final View decor = activity.getWindow().getDecorView();
+        decor.post(() -> mount(activity, decor));
+        decor.postDelayed(() -> mount(activity, decor), 800L);
+        decor.postDelayed(() -> mount(activity, decor), 2200L);
+    }
 
-            final OilConfig initial = OilConfig.load(activity);
-            FrameLayout overlay = new FrameLayout(activity);
-            overlay.setTag(OVERLAY_TAG);
-            overlay.setClickable(false);
-            overlay.setFocusable(false);
+    private static void mount(final Activity activity, View decor) {
+        if (activity.isFinishing() || !(decor instanceof ViewGroup)) return;
+        ViewGroup root = (ViewGroup) decor;
+        View existing = root.findViewWithTag(OVERLAY_TAG);
+        if (existing != null) {
+            existing.bringToFront();
+            return;
+        }
 
-            final MargyOilNavWaveView navWave = new MargyOilNavWaveView(activity);
-            navWave.setSettings(initial);
-            navWaveRef = new WeakReference<>(navWave);
-            overlay.addView(
-                navWave,
-                new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(activity, 96f),
-                    Gravity.BOTTOM
-                )
-            );
+        final OilConfig initial = OilConfig.load(activity);
+        FrameLayout overlay = new FrameLayout(activity);
+        overlay.setTag(OVERLAY_TAG);
+        overlay.setClickable(false);
+        overlay.setFocusable(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            overlay.setElevation(dp(activity, 32f));
+            overlay.setTranslationZ(dp(activity, 32f));
+        }
 
-            final TextView pill = new TextView(activity);
-            pill.setText("●");
-            pill.setTextSize(14f);
-            pill.setTextColor(initial.glowColor);
-            pill.setGravity(Gravity.CENTER);
-            stylePill(activity, pill, initial.glowColor);
-            pill.setOnClickListener(v ->
-                MargyOilSettingsDialog.show(activity, OilConfig.load(activity), updated -> {
-                    OilConfig.save(activity, updated);
-                    navWave.setSettings(updated);
-                    pill.setTextColor(updated.glowColor);
-                    stylePill(activity, pill, updated.glowColor);
-                })
-            );
+        final MargyOilNavWaveView navWave = new MargyOilNavWaveView(activity);
+        navWave.setSettings(initial);
+        navWaveRef = new WeakReference<>(navWave);
+        overlay.addView(
+            navWave,
+            new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(activity, 110f),
+                Gravity.BOTTOM
+            )
+        );
 
-            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                dp(activity, 34f), dp(activity, 34f), Gravity.END | Gravity.CENTER_VERTICAL
-            );
-            pillLp.setMarginEnd(dp(activity, 8f));
-            overlay.addView(pill, pillLp);
+        final TextView pill = new TextView(activity);
+        pill.setText("OIL");
+        pill.setTextSize(10f);
+        pill.setTextColor(Color.WHITE);
+        pill.setGravity(Gravity.CENTER);
+        stylePill(activity, pill, initial.glowColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            pill.setElevation(dp(activity, 36f));
+        }
+        pill.setOnClickListener(v ->
+            MargyOilSettingsDialog.show(activity, OilConfig.load(activity), updated -> {
+                OilConfig.save(activity, updated);
+                navWave.setSettings(updated);
+                stylePill(activity, pill, updated.glowColor);
+            })
+        );
 
-            content.addView(
-                overlay,
-                new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            );
-        });
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
+            dp(activity, 42f), dp(activity, 42f), Gravity.END | Gravity.CENTER_VERTICAL
+        );
+        pillLp.setMarginEnd(dp(activity, 10f));
+        overlay.addView(pill, pillLp);
+
+        root.addView(
+            overlay,
+            new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        );
+        overlay.bringToFront();
     }
 
     private static void stylePill(Activity activity, TextView pill, int glowColor) {
         GradientDrawable gd = new GradientDrawable();
         gd.setShape(GradientDrawable.OVAL);
-        gd.setColor(Color.argb(210, 8, 10, 14));
-        gd.setStroke(dp(activity, 1.5f), glowColor);
+        gd.setColor(Color.argb(230, 8, 10, 14));
+        gd.setStroke(dp(activity, 2f), glowColor);
         pill.setBackground(gd);
     }
 
